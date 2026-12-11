@@ -26,6 +26,11 @@ import { motion } from "framer-motion";
 import { getEnvironmentTaxSummary, compoundPatterns, discInsights } from "../knowledge/assessmentInsights";
 import { getTeamCompositionNarrative } from "../knowledge/narrativeEngine";
 
+// Phase 1 Step 1: the Gap card, Team Environment Health, Key Retention
+// Indicators, and the Friction Map opener break PRD rules. Hidden, not deleted.
+// Flip to true to bring them back.
+const SHOW_RETIRED_SECTIONS = false;
+
 export function TeamInsights({ people, teamId, orgId, leaderId, userId, photos = {}, onUploadPhoto, onViewProfile, onCompare, onShowTips }) {
   const isMobile = useIsMobile();
   const [showSummary, setShowSummary] = useState(false);
@@ -88,7 +93,7 @@ export function TeamInsights({ people, teamId, orgId, leaderId, userId, photos =
       {showSummary && (
         <TeamSummary people={people} teamId={teamId} orgId={orgId} leader={leader} onClose={() => setShowSummary(false)} photos={photos} onUploadPhoto={onUploadPhoto} onViewProfile={onViewProfile} onCompare={onCompare} onShowTips={onShowTips} />
       )}
-      {showFrictionMap && (
+      {SHOW_RETIRED_SECTIONS && showFrictionMap && (
         <FrictionMap people={people} teamId={teamId} orgId={orgId} onClose={() => setShowFrictionMap(false)} />
       )}
       {showJournal && (
@@ -133,12 +138,12 @@ export function TeamInsights({ people, teamId, orgId, leaderId, userId, photos =
       )}
 
       {/* Leader Comparison */}
-      {leader && leader.status !== "pending" && leader.disc && (
+      {SHOW_RETIRED_SECTIONS && leader && leader.status !== "pending" && leader.disc && (
         <LeaderComparison leader={leader} team={people.filter(p => p.orgId === orgId && (teamId ? p.teamId === teamId : true))} />
       )}
 
       {/* ══════ TEAM ENVIRONMENT HEALTH ══════ */}
-      {complete.length >= 2 && (() => {
+      {SHOW_RETIRED_SECTIONS && complete.length >= 2 && (() => {
         const memberTax = complete.map(p => {
           const tax = getEnvironmentTaxSummary(p);
           const totalGap = tax.totalGap;
@@ -509,7 +514,7 @@ export function TeamInsights({ people, teamId, orgId, leaderId, userId, photos =
       </Card>
 
       {/* KRI Dashboard */}
-      {complete.length >= 2 && (() => {
+      {SHOW_RETIRED_SECTIONS && complete.length >= 2 && (() => {
         const intNames = ["Self-Esteem", "Role Awareness", "Self-Direction"];
 
         const kriData = intNames.map(name => {

@@ -27,6 +27,13 @@ const nextConfig: NextConfig = {
 
     return config;
   },
+  // Phase 1 Step 1: pages the PRD removed go to the Dashboard instead of an
+  // error page. Their code stays in src/app/app so they can come back.
+  redirects: async () =>
+    ["method", "attributes", "leader", "friction", "kri"].flatMap((p) => [
+      { source: `/app/${p}`, destination: "/app/dashboard", permanent: false },
+      { source: `/app/${p}/:rest*`, destination: "/app/dashboard", permanent: false },
+    ]),
   headers: async () => [
     {
       source: "/:path*",

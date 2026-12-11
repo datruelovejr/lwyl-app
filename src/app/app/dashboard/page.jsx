@@ -92,6 +92,11 @@ function PriorityBanner({ highCount, totalPairs }) {
   );
 }
 
+// Phase 1 Step 1: the friction counts, the "What needs your attention" cards,
+// and the links into the Friction Map are removed by PRD section 5a.
+// Hidden, not deleted. Flip to true to bring them back.
+const SHOW_RETIRED_SECTIONS = false;
+
 export default function OrgDashboardPage() {
   const { org, orgPeople, selTeamId, setSelTeamId, isLoading } = useLWYL();
   const router = useRouter();
@@ -161,7 +166,7 @@ export default function OrgDashboardPage() {
       )}
 
       {/* Summary stats */}
-      {members.length >= 2 && pairs.length > 0 && (
+      {SHOW_RETIRED_SECTIONS && members.length >= 2 && pairs.length > 0 && (
         <div className="flex gap-3 mb-8 flex-wrap">
           <StatBlock
             value={highCount}
@@ -188,10 +193,10 @@ export default function OrgDashboardPage() {
       )}
 
       {/* Priority Alert Banner */}
-      <PriorityBanner highCount={highCount} totalPairs={pairs.length} />
+      {SHOW_RETIRED_SECTIONS && <PriorityBanner highCount={highCount} totalPairs={pairs.length} />}
 
       {/* Urgent Relationships */}
-      {urgentPairs.length > 0 && (
+      {SHOW_RETIRED_SECTIONS && urgentPairs.length > 0 && (
         <div className="mb-10">
           <SectionHeader
             title="What needs your attention"
@@ -270,7 +275,7 @@ export default function OrgDashboardPage() {
       )}
 
       {/* Next Step CTA -- most urgent pair */}
-      {urgentPairs.length > 0 && (() => {
+      {SHOW_RETIRED_SECTIONS && urgentPairs.length > 0 && (() => {
         const top = urgentPairs[0];
         const aName = top.personA.name.split(" ")[0];
         const bName = top.personB.name.split(" ")[0];
@@ -325,7 +330,7 @@ export default function OrgDashboardPage() {
       )}
 
       {/* All clear */}
-      {urgentPairs.length === 0 && members.length >= 2 && (
+      {SHOW_RETIRED_SECTIONS && urgentPairs.length === 0 && members.length >= 2 && (
         <div className="bg-card rounded-2xl border border-border shadow-sm p-10 text-center">
           <div className="text-base font-bold text-friction-low mb-2">No urgent friction right now</div>
           <p className="text-sm text-muted leading-relaxed mb-4">
