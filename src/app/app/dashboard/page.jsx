@@ -93,7 +93,8 @@ function PriorityBanner({ highCount, totalPairs }) {
 }
 
 // Phase 1 Step 1: the friction counts, the "What needs your attention" cards,
-// and the links into the Friction Map are removed by PRD section 5a.
+// the links into the Friction Map, and the Environment cost cards are removed
+// by PRD sections 5a and 5b.
 // Hidden, not deleted. Flip to true to bring them back.
 const SHOW_RETIRED_SECTIONS = false;
 
@@ -300,7 +301,7 @@ export default function OrgDashboardPage() {
       })()}
 
       {/* Environment Tax Alerts */}
-      {taxData.length > 0 && (
+      {SHOW_RETIRED_SECTIONS && taxData.length > 0 && (
         <div className="mb-10">
           <SectionHeader
             title="Environment cost"
