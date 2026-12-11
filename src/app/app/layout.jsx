@@ -127,6 +127,8 @@ function LWYLSidebar({ isMobile }) {
 
   const navItems = [
     { label: "Dashboard", path: "/app/dashboard", icon: "📊" },
+    // Phase 1 Step 3: opens the signed-in person's own profile.
+    { label: "Profile", path: "/app/profile/me", icon: "👤" },
     { label: "Team Insights", path: "/app/team", icon: "👥" },
     // Phase 1 Step 1: removed by the PRD. Hidden, not deleted. The pages still
     // exist and next.config.ts sends their addresses to the Dashboard.

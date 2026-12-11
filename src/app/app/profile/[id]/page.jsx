@@ -2,12 +2,15 @@
 
 import { use } from "react";
 import { useLWYL } from "../../../contexts/LWYLContext";
-import { Viewer } from "../../../components/Viewer";
+import { ProfileView } from "../../../components/ProfileView";
 import { LoadingMoment } from "../../../components/ui/LoadingMoment";
 
+// Phase 1 Step 3: the Profile uses ProfileView (My Results, My Insights, Compare).
+// The old Viewer stays in components/Viewer.jsx, unlinked.
+// "/app/profile/me" opens the signed-in person's own profile.
 export default function ProfilePage({ params }) {
   const { id } = use(params);
-  const { people, leaderId, photos, onUploadPhoto, selTeamId, orgPeople, isLoading } = useLWYL();
+  const { people, photos, onUploadPhoto, isLoading, viewMode, myPersonId } = useLWYL();
 
   // Wait for data to load before checking if person exists
   if (isLoading) {
@@ -20,36 +23,41 @@ export default function ProfilePage({ params }) {
     );
   }
 
-  const person = people.find(p => p.id === id);
-  const leader = people.find(p => p.id === leaderId) || null;
-  const teamPeople = selTeamId
-    ? orgPeople.filter(p => p.teamId === selTeamId && p.status !== "pending")
-    : orgPeople.filter(p => p.status !== "pending");
+  const personId = id === "me" ? myPersonId : id;
+  const person = personId ? people.find(p => p.id === personId) : null;
 
   if (!person) {
     return (
       <div className="text-center py-15 text-muted">
-        <div className="text-4xl mb-3">{"\ud83d\udccb"}</div>
-        <div className="text-sm font-semibold">Person not found</div>
+        <div className="text-sm font-semibold">
+          {id === "me" ? "Your profile isn't connected to this sign-in yet." : "Person not found"}
+        </div>
       </div>
     );
   }
 
+  if (!person.disc) {
+    return (
+      <div className="text-center py-15 text-muted">
+        <div className="text-sm font-semibold">{`${person.name} hasn't completed the assessment yet.`}</div>
+      </div>
+    );
+  }
+
+  // Compare lists the people on this person's team. Leaders see Compare,
+  // team members don't. Today the team member preview switch stands in for
+  // the Member badge, which arrives in Stage 2.
+  const team = people.filter(p => p.teamId === person.teamId && p.status !== "pending");
+  const isLeaderView = viewMode !== "member";
+
   return (
     <div className="px-6 py-4 overflow-y-auto max-h-screen">
-      <Viewer
+      <ProfileView
         person={person}
-        leader={leader}
-        agreements={[]}
-        setAgreements={() => {}}
+        team={team}
+        isLeaderView={isLeaderView}
         photos={photos}
         onUploadPhoto={onUploadPhoto}
-        initialTab="profile"
-        initialShowTips={false}
-        initialShowCompare={false}
-        onClearShowTips={() => {}}
-        onClearShowCompare={() => {}}
-        team={teamPeople}
       />
       <div className="text-center pt-2 pb-5 text-[9px] text-muted">
         &copy; Bridging the Connection Gap &middot; Dr. Daniel Truelove Jr.

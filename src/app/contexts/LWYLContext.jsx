@@ -327,6 +327,8 @@ export function LWYLProvider({ children }) {
             name: p.name,
             orgId: teamOrgMap[p.team_id] || null,
             teamId: p.team_id,
+            // The sign-in this person record belongs to, if any. Lets Profile open "my" profile.
+            userId: p.user_id || null,
             role: p.role,
             isLeader: p.is_leader,
             status: p.disc_natural ? undefined : "pending",
@@ -531,6 +533,8 @@ export function LWYLProvider({ children }) {
     authChecking, user: safeUser, handleLogout,
     // Data
     orgs, people, isLoading, dataLoaded, org, orgPeople, teamPeople,
+    // The signed-in person's own record id, or null when no record is linked to this sign-in.
+    myPersonId: (user && people.find(p => p.userId === user.id)?.id) || null,
     // Selection
     selOrgId, setSelOrgId, selTeamId, setSelTeamId, leaderId, setLeaderId: setLeaderIdPersistent,
     // Photos

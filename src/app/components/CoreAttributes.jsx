@@ -51,7 +51,13 @@ function DimBar({ name, sub, score, bias, ext }) {
   );
 }
 
-export function CoreAttributes({ person, team = [] }) {
+// Display label for the internal cluster. The data says Self-Esteem, the Profile says Self-Belief.
+const clusterLabel = (c) => (c === "Self-Esteem" ? "Self-Belief" : c);
+
+// resultsOnly (Phase 1 Step 3): the Profile's My Results shows only the All 78 table.
+// The banner, six-bar summary, Strength by cluster, and the four moves are hidden there,
+// not deleted. Other callers still see everything.
+export function CoreAttributes({ person, team = [], resultsOnly = false }) {
   const [sortBy, setSortBy] = useState("rank"); // rank, score, cluster, name
   const [filter, setFilter] = useState("all");  // all, ext, int
   const [openAttr, setOpenAttr] = useState(null);
@@ -97,6 +103,7 @@ export function CoreAttributes({ person, team = [] }) {
 
   return (
     <div className="max-w-4xl">
+      {!resultsOnly && (<>
       {/* How to read + signal banner */}
       <div className="rounded-xl px-4 py-3 text-[12.5px] mb-4" style={{ background: "#fbf7f2", border: "1px solid #ecddcb", color: "#6b4a2b", lineHeight: 1.55 }}>
         <b>How to read this.</b> <span style={{ color: EXT, fontWeight: 700 }}>External</span> capabilities (Heart · Hand · Head) are the only ones that route to a fix. <span style={{ color: INT, fontWeight: 700 }}>Internal</span> (Self-Esteem · Role Awareness · Self-Direction) is personal, a leadership and retention read, never a team gap or a hiring filter. <b>Rank is within-person. Score compares across people.</b> <b>Click any attribute</b> below to see what it means for real work. Routing is a <b>signal</b> until the role-demand reference confirms what the work requires.
@@ -196,6 +203,8 @@ export function CoreAttributes({ person, team = [] }) {
         </div>
       </div>
 
+      </>)}
+
       {/* All 78 */}
       <div className="bg-card border border-border rounded-xl p-5 mb-4">
         <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
@@ -249,7 +258,7 @@ export function CoreAttributes({ person, team = [] }) {
                           <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full" style={{ background: a.ext ? "#fae8e5" : "#e7eef8", color }}>{a.ext ? "External" : "Internal"}</span>
                         </td>
                         <td className="py-1.5 px-2 text-[#42505f]" style={{ borderBottom: "1px solid #f1f0ea" }}>
-                          <span className="text-[11px] px-2 py-0.5 rounded-md" style={{ background: "#eef1f4" }}>{a.cluster || a.coreDimension}</span>
+                          <span className="text-[11px] px-2 py-0.5 rounded-md" style={{ background: "#eef1f4" }}>{clusterLabel(a.cluster || a.coreDimension)}</span>
                         </td>
                         <td className="py-1.5 px-2 tabular-nums font-bold" style={{ borderBottom: "1px solid #f1f0ea", width: 90 }}>
                           {a.rawScore?.toFixed?.(1) ?? a.rawScore}
