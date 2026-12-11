@@ -27,7 +27,8 @@ import { getEnvironmentTaxSummary, compoundPatterns, discInsights } from "../kno
 import { getTeamCompositionNarrative } from "../knowledge/narrativeEngine";
 
 // Phase 1 Step 1: the Gap card, Team Environment Health, Key Retention
-// Indicators, and the Friction Map opener break PRD rules. Hidden, not deleted.
+// Indicators, the Friction Map opener, and the Motivational gap card break PRD
+// rules. Hidden, not deleted.
 // Flip to true to bring them back.
 const SHOW_RETIRED_SECTIONS = false;
 
@@ -505,7 +506,7 @@ export function TeamInsights({ people, teamId, orgId, leaderId, userId, photos =
               <div className="text-[10px] text-muted">This team is motivated by {valDescs[v.name]}.</div>
             </div>
           ))}
-          {valData.filter(v => v.count === 0).length >= 4 && complete.length >= 3 && (
+          {SHOW_RETIRED_SECTIONS && valData.filter(v => v.count === 0).length >= 4 && complete.length >= 3 && (
             <AlertCard severity="warning" title="Motivational gap">
               {valData.filter(v => v.count === 0).length} of 7 values have zero top drivers on this team. People driven by {valData.filter(v => v.count === 0).slice(0, 2).map(v => v.name).join(" or ")} may feel like they don't belong here.
             </AlertCard>
