@@ -50,12 +50,20 @@ export default function ProfilePage({ params }) {
   const team = people.filter(p => p.teamId === person.teamId && p.status !== "pending");
   const isLeaderView = viewMode !== "member";
 
+  // My Insights. Drafts show only outside the team member preview, and the
+  // table rules still decide who can read them (today, the Company Owner only).
+  // "How true is this?" answers come from the person themselves, on their own profile.
+  const showDrafts = viewMode !== "member";
+  const canRate = !!myPersonId && person.id === myPersonId;
+
   return (
     <div className="px-6 py-4 overflow-y-auto max-h-screen">
       <ProfileView
         person={person}
         team={team}
         isLeaderView={isLeaderView}
+        showDrafts={showDrafts}
+        canRate={canRate}
         photos={photos}
         onUploadPhoto={onUploadPhoto}
       />

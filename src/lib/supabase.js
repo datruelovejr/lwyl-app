@@ -468,6 +468,55 @@ export async function redeemInvite(token) {
   }, 'Unable to accept invite. Please try again.');
 }
 
+// ============ MY INSIGHTS ============
+// Phase 1 Step 4. The words come from approved reports loaded outside the app.
+// The app only reads them and saves "How true is this?" answers. It never writes,
+// edits, or loads an insight. The table rules decide who can read what.
+
+// Returns { report, previews, ratings } for one person, or null when nothing
+// readable exists (no report, no access, or the tables aren't there yet).
+// includeDrafts: show the newest draft when no approved report exists.
+export async function getInsightsForPerson(personId, { includeDrafts = false } = {}) {
+  if (!personId) return null;
+  const statuses = includeDrafts ? ['approved', 'draft'] : ['approved'];
+  const { data: reports, error: rErr } = await supabase
+    .from('insight_reports')
+    .select('id, person_id, version, status, sections, approved_at')
+    .eq('person_id', personId)
+    .in('status', statuses)
+    .order('version', { ascending: false });
+  if (rErr || !reports || reports.length === 0) return null;
+
+  const report = reports.find(r => r.status === 'approved') || reports[0];
+
+  const { data: previews, error: pErr } = await supabase
+    .from('insight_previews')
+    .select('id, dimension_key, title, measures, personal_insight')
+    .eq('report_id', report.id);
+  if (pErr || !previews || previews.length === 0) return null;
+
+  // Ratings come back only for people the rules allow to see them.
+  const { data: ratings } = await supabase
+    .from('insight_ratings')
+    .select('preview_id, answer')
+    .eq('person_id', personId)
+    .in('preview_id', previews.map(p => p.id));
+
+  return { report, previews, ratings: ratings || [] };
+}
+
+const RATING_ANSWERS = ['very_true', 'mostly_true', 'somewhat_true', 'not_true'];
+
+export async function saveInsightRating(previewId, personId, answer) {
+  if (!RATING_ANSWERS.includes(answer)) throw new Error('Unknown answer');
+  return withWriteRetry(async () => {
+    const { error } = await supabase
+      .from('insight_ratings')
+      .upsert({ preview_id: previewId, person_id: personId, answer }, { onConflict: 'preview_id,person_id' });
+    if (error) throw error;
+  }, 'Unable to save your answer. Please try again.');
+}
+
 // ============ SEED INITIAL DATA ============
 export async function seedInitialData(organizations, teams, people) {
   // Insert organizations

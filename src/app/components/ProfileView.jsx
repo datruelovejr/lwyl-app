@@ -12,7 +12,7 @@
  * and Self-Belief instead of Self-Esteem.
  */
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, LabelList
 } from "recharts";
@@ -26,6 +26,7 @@ import { CircleProgress } from "./CircleProgress";
 import { DTip } from "./Tooltips";
 import { CoreAttributes } from "./CoreAttributes";
 import { Card } from "./ui/Card";
+import { getInsightsForPerson, saveInsightRating } from "../../lib/supabase";
 
 // DISC labels from editorial-rules.md, in the required order.
 const DISC_DIMS = [
@@ -190,14 +191,203 @@ function MyResults({ person, team }) {
 
 /* ─────────────────────────── My Insights ─────────────────────────── */
 
-function MyInsights() {
-  // Step 4 fills this from approved reports. It never fills in from scores.
+// Phase 1 Step 4. Every word a person reads about themselves here comes from
+// their report, loaded from insight_reports and insight_previews. The tab never
+// fills in from scores. Until a report exists it shows the holding message.
+// The three introductions are the stable teaching copy from editorial-rules.md.
+
+const INSIGHT_GROUPS = [
+  {
+    title: "DISC",
+    sub: "How you naturally prefer to operate",
+    intro: "DISC measures your behavioral preferences. It helps you understand how you approach problems, interact with people, manage the demands of daily life, and approach established procedures.",
+    sets: [{ keys: ["problems", "people", "pace", "protocols"] }],
+  },
+  {
+    title: "Values",
+    sub: "What motivates you",
+    intro: "Values measures what you find personally rewarding. It helps you understand what makes something worth your time, energy, and effort, and why the same experience may be more rewarding to one person than another.",
+    sets: [{ keys: ["aesthetic", "economic", "individualistic", "political", "altruistic", "regulatory", "theoretical"] }],
+  },
+  {
+    title: "Attributes",
+    sub: "How you think and assess yourself",
+    intro: "Attributes measures how clearly you process information about the world around you and how you currently see yourself. It helps you understand how you recognize people's needs, identify practical solutions, see the bigger picture, and understand yourself, your responsibilities, and your future.",
+    sets: [
+      { label: "External", keys: ["empathy", "practical_thinking", "systems_judgment"] },
+      { label: "Internal", keys: ["self_belief", "role_awareness", "self_direction"] },
+    ],
+  },
+];
+
+const RATING_CHOICES = [
+  ["very_true", "Very true"],
+  ["mostly_true", "Mostly true"],
+  ["somewhat_true", "Somewhat true"],
+  ["not_true", "Not true"],
+];
+
+function InsightText({ text, className = "" }) {
+  const paras = String(text || "").split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+  return (
+    <div className={className}>
+      {paras.map((p, i) => (
+        <p key={i} className="m-0 mb-3 last:mb-0 text-sm leading-relaxed text-foreground whitespace-pre-line">{p}</p>
+      ))}
+    </div>
+  );
+}
+
+function HowTrue({ previewId, personId, answer, canRate, onSaved }) {
+  const [picked, setPicked] = useState(answer || null);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  if (!canRate) {
+    if (!answer) return null;
+    const word = RATING_CHOICES.find(([k]) => k === answer)?.[1];
+    return <div className="text-xs text-muted mt-3">How true is this? Their answer: <span className="font-semibold text-foreground">{word}</span></div>;
+  }
+
+  const choose = async (key) => {
+    const prev = picked;
+    setPicked(key);
+    setSaving(true);
+    setFailed(false);
+    try {
+      await saveInsightRating(previewId, personId, key);
+      onSaved?.(previewId, key);
+    } catch {
+      setPicked(prev);
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="mt-4">
+      <div className="text-xs font-semibold text-muted mb-1.5">How true is this?</div>
+      <div className="flex flex-wrap gap-1.5">
+        {RATING_CHOICES.map(([key, label]) => (
+          <button
+            key={key}
+            disabled={saving}
+            onClick={() => choose(key)}
+            className={`px-3 py-1 rounded-md text-[11px] font-semibold cursor-pointer border ${
+              picked === key ? "bg-nav text-white border-nav" : "bg-transparent text-foreground border-border"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {failed && <div className="text-xs text-muted mt-1.5">{"Your answer didn't save. Please try again."}</div>}
+    </div>
+  );
+}
+
+function InsightsHolding() {
   return (
     <Card>
       <div className="py-10 text-center">
         <div className="text-base font-semibold text-foreground">Your insights are being prepared.</div>
       </div>
     </Card>
+  );
+}
+
+function MyInsights({ person, showDrafts, canRate }) {
+  const [data, setData] = useState(undefined); // undefined while loading, null when nothing to show
+  const [openKey, setOpenKey] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    getInsightsForPerson(person.id, { includeDrafts: showDrafts })
+      .then(d => { if (alive) setData(d); })
+      .catch(() => { if (alive) setData(null); });
+    return () => { alive = false; };
+  }, [person.id, showDrafts]);
+
+  if (data === undefined) {
+    return <Card><div className="py-10 text-center text-sm text-muted">Loading insights...</div></Card>;
+  }
+  if (!data) return <InsightsHolding />;
+
+  const byKey = Object.fromEntries(data.previews.map(p => [p.dimension_key, p]));
+  const answers = Object.fromEntries(data.ratings.map(r => [r.preview_id, r.answer]));
+  const isDraft = data.report.status === "draft";
+
+  // The full insight: that dimension's section of the full report.
+  if (openKey && byKey[openKey]) {
+    const pv = byKey[openKey];
+    const section = data.report.sections?.[openKey];
+    return (
+      <div>
+        <button
+          onClick={() => setOpenKey(null)}
+          className="mb-3 px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer border border-border bg-transparent text-foreground"
+        >
+          Back to all insights
+        </button>
+        <Card>
+          <SectionTitle title={pv.title} />
+          {section
+            ? <InsightText text={section} />
+            : <p className="text-sm text-muted m-0">{"This section isn't in the full report yet."}</p>}
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      {isDraft && (
+        <div className="mb-4 px-4 py-2.5 rounded-lg border border-border bg-subtle text-xs text-muted">
+          {"Draft. Only you can see this until it's approved."}
+        </div>
+      )}
+      {INSIGHT_GROUPS.map(group => {
+        const hasAny = group.sets.some(s => s.keys.some(k => byKey[k]));
+        if (!hasAny) return null;
+        return (
+          <Card key={group.title}>
+            <SectionTitle title={group.title} sub={group.sub} />
+            <p className="text-sm text-foreground leading-relaxed m-0 mb-5">{group.intro}</p>
+            {group.sets.map(set => (
+              <div key={set.label || "all"}>
+                {set.label && set.keys.some(k => byKey[k]) && (
+                  <div className="text-xs font-bold uppercase tracking-wide text-muted mt-2 mb-3">{set.label}</div>
+                )}
+                {set.keys.filter(k => byKey[k]).map(k => {
+                  const pv = byKey[k];
+                  return (
+                    <div key={k} className="py-5 border-t border-border first:border-t-0 first:pt-0">
+                      <h3 className="text-lg font-semibold text-foreground m-0 mb-2">{pv.title}</h3>
+                      <InsightText text={pv.measures} className="mb-3 text-muted" />
+                      <div className="text-xs font-bold uppercase tracking-wide text-muted mb-1.5">Your Personal Insight</div>
+                      <InsightText text={pv.personal_insight} />
+                      <button
+                        onClick={() => setOpenKey(k)}
+                        className="mt-3 p-0 border-none bg-transparent text-xs font-semibold text-foreground underline cursor-pointer"
+                      >
+                        Read the full insight
+                      </button>
+                      <HowTrue
+                        previewId={pv.id}
+                        personId={person.id}
+                        answer={answers[pv.id]}
+                        canRate={canRate}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </Card>
+        );
+      })}
+    </div>
   );
 }
 
@@ -310,7 +500,7 @@ function Compare({ person, team }) {
 
 /* ─────────────────────────── Profile ─────────────────────────── */
 
-export function ProfileView({ person, team = [], isLeaderView = false, photos = {}, onUploadPhoto }) {
+export function ProfileView({ person, team = [], isLeaderView = false, showDrafts = false, canRate = false, photos = {}, onUploadPhoto }) {
   const isMobile = useIsMobile();
   const [tab, setTab] = useState("results");
   const activeTab = tab === "compare" && !isLeaderView ? "results" : tab;
@@ -361,7 +551,7 @@ export function ProfileView({ person, team = [], isLeaderView = false, photos = 
       </motion.div>
 
       {activeTab === "results" && <MyResults person={person} team={team} />}
-      {activeTab === "insights" && <MyInsights />}
+      {activeTab === "insights" && <MyInsights key={person.id} person={person} showDrafts={showDrafts} canRate={canRate} />}
       {activeTab === "compare" && <Compare person={person} team={team} />}
     </div>
   );
