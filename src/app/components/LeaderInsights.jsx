@@ -3,7 +3,8 @@
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { discFull, getDom, normBias, valLevel } from "../constants/data";
+import { discFull, getDom, normBias } from "../constants/data";
+import { valueBandDisplay } from "../utils/bands";
 import { useIsMobile } from "../utils/useIsMobile";
 import { Card, StoryCard, AlertCard, SectionHead, MetricCard } from "./ui";
 import { getEnvironmentTaxSummary } from "../knowledge/assessmentInsights";
@@ -398,7 +399,7 @@ export function LeaderInsights({ people, teamId, orgId, leaderId }) {
               Your top motivators are the dimensions your environment must honor. When they're not honored, you burn out. Not because you're weak. Because the thing that fuels you isn't being fed.
             </div>
             {Object.entries(leader.values).sort(([, a], [, b]) => b - a).map(([key, score]) => {
-              const vl = valLevel(score);
+              const vl = valueBandDisplay(leader.valuesBands, key);
               const isTop = score >= 55;
               const valNarr = getValuesNarrative(key, score);
               return (

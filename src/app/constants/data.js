@@ -2,6 +2,8 @@ import { C } from "./colors";
 
 export const discFull = { D: "Dominance", I: "Influence", S: "Steadiness", C: "Compliance" };
 export const biasInfo = { "+": { word: "Requires", bg: "#F0FAF0", fg: "#2E7D32", bd: "#2E7D32" }, "\u2212": { word: "Undervalues", bg: "#FFF8F5", fg: "#E65100", bd: "#E65100" }, "=": { word: "Balanced", bg: "#F5F9FF", fg: "#1565C0", bd: "#1565C0" } };
+// RETIRED (Phase 1 Step 2): no Values label reads this anymore. Use
+// valueBandDisplay in utils/bands.js, which reads the stored band. Kept, not deleted.
 export const valLevel = s => s >= 70 ? { l: "Very High", c: "#2E7D32" } : s >= 60 ? { l: "High", c: "#558B2F" } : s >= 40 ? { l: "Average", c: C.muted } : s >= 25 ? { l: "Low", c: "#E65100" } : { l: "Very Low", c: "#C62828" };
 // DEPRECATED: Use getDominantDisc instead. This returns all dims >= 60 which causes color bugs.
 export const getDom = n => { const sorted = Object.entries(n).sort((a, b) => b[1] - a[1]); return sorted.filter(e => e[1] >= 60).map(e => e[0]).join("/") || sorted[0][0]; };

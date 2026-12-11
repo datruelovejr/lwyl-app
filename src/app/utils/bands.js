@@ -105,4 +105,27 @@ export function bothLowDisc(aBands, bBands, dim) {
   return discTier(aBands, dim) === "low" && discTier(bBands, dim) === "low";
 }
 
+// Values band label -> display color. Same colors the old valLevel used.
+const VALUES_BAND_COLOR = {
+  "Very High": "#2E7D32",
+  "High": "#558B2F",
+  "Average": "#6B7280",
+  "Low": "#E65100",
+  "Very Low": "#C62828",
+};
+
+/**
+ * The label and color to show for one Values dimension, read from the stored band.
+ * Replaces valLevel(score) wherever a Values label is shown.
+ * When the band is missing it says "Band missing", never a guess from the score.
+ * @param {Object} valuesBands - e.g. { Regulatory: "High", ... }
+ * @param {string} dim - a value name, e.g. "Regulatory"
+ * @returns {{ l: string, c: string }}
+ */
+export function valueBandDisplay(valuesBands, dim) {
+  const label = valuesBands?.[dim];
+  if (!label || !VALUES_BAND_TIER[label]) return { l: "Band missing", c: "#999999" };
+  return { l: label, c: VALUES_BAND_COLOR[label] };
+}
+
 export const _tables = { DISC_BAND_TIER, VALUES_BAND_TIER };

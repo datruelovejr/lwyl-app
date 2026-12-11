@@ -66,7 +66,7 @@ export function Viewer({ person, leader, agreements, setAgreements, photos = {},
     gap: sel.disc.adaptive[d] - sel.disc.natural[d]
   }));
   const valD = Object.entries(sel.values)
-    .map(([n, s]) => ({ name: n, score: s, color: `var(--values-${n.toLowerCase()})` }))
+    .map(([n, s]) => ({ name: n, score: s, bands: sel.valuesBands, color: `var(--values-${n.toLowerCase()})` }))
     .sort((a, b) => b.score - a.score);
 
   return (
