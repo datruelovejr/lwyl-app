@@ -28,7 +28,7 @@ import { getTeamCompositionNarrative } from "../knowledge/narrativeEngine";
 
 // Phase 1 Step 1: the Gap card, Team Environment Health, Key Retention
 // Indicators, the Friction Map opener, and the Motivational gap card break PRD
-// rules. Hidden, not deleted.
+// rules. The Journal and Summary buttons are retired. Hidden, not deleted.
 // Flip to true to bring them back.
 const SHOW_RETIRED_SECTIONS = false;
 
@@ -91,13 +91,13 @@ export function TeamInsights({ people, teamId, orgId, leaderId, userId, photos =
 
   return (
     <div>
-      {showSummary && (
+      {SHOW_RETIRED_SECTIONS && showSummary && (
         <TeamSummary people={people} teamId={teamId} orgId={orgId} leader={leader} onClose={() => setShowSummary(false)} photos={photos} onUploadPhoto={onUploadPhoto} onViewProfile={onViewProfile} onCompare={onCompare} onShowTips={onShowTips} />
       )}
       {SHOW_RETIRED_SECTIONS && showFrictionMap && (
         <FrictionMap people={people} teamId={teamId} orgId={orgId} onClose={() => setShowFrictionMap(false)} />
       )}
-      {showJournal && (
+      {SHOW_RETIRED_SECTIONS && showJournal && (
         <VoiceJournal userId={userId} people={people} teamId={teamId} orgId={orgId} onClose={() => setShowJournal(false)} />
       )}
 
@@ -107,12 +107,13 @@ export function TeamInsights({ people, teamId, orgId, leaderId, userId, photos =
           subtitle={`${complete.length} of ${total} members with complete assessments`}
           count={`${complete.length} assessed`}
         />
-        <div className="flex gap-2 flex-wrap">
+        {/* Journal and Summary retired December 10, 2026. Hidden, not deleted. */}
+        {SHOW_RETIRED_SECTIONS && <div className="flex gap-2 flex-wrap">
           <Btn onClick={() => setShowJournal(true)} style={{ fontSize: 11 }}>Journal</Btn>
           {complete.length > 0 && (
             <Btn onClick={() => setShowSummary(true)} style={{ fontSize: 11 }}>Summary</Btn>
           )}
-        </div>
+        </div>}
       </div>
 
       {/* Completion Tracker */}
